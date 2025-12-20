@@ -39,7 +39,7 @@ def run_python_file(working_directory, file_path, args=None):
             if sub.stdout: 
                 output += f"STDOUT: \n{sub.stdout}"
             if sub.stderr:
-                output += "\nSTDERR: \n{sub.stderr}"
+                output += f"\nSTDERR: \n{sub.stderr}"
         
         return output
 

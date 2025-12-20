@@ -4,7 +4,7 @@ from google import genai
 import argparse
 from google.genai import types
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 def main():
     # Load the environment variables from the .env file
@@ -56,14 +56,32 @@ def generate_content(client, messages, verbose):
     # else:
     #     print(response.text)
 
+    parts_list =[]
+
     # Check if function_calls has a list
     if not response.function_calls:
         print("Response:")
         print(response.text)    # No function calls = print text normally
     else:
         for function_call in response.function_calls:   # Print each function call
-            print(f"Calling function: {function_call.name}({function_call.args})")
+            # print(f"Calling function: {function_call.name}({function_call.args})")
+            result = call_function(function_call, verbose)
 
+            # Check if result has .parts[0].function_response.response within
+            if (
+                not result.parts
+                or not result.parts[0].function_response
+                or not result.parts[0].function_response.response
+            ):
+                raise RuntimeError(f"Empty function response for {function_call.name}")
+            else:
+                parts_list.append(result.parts[0])
+
+            # Check if verbose is True
+            if verbose:
+                print(f"-> {result.parts[0].function_response.response}")
+
+            
 
 
 if __name__ == "__main__":
