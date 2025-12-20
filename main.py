@@ -33,7 +33,19 @@ def main():
     if args.verbose:
         print(f"User prompt: {args.user_prompt}\n")
 
-    generate_content(client, messages, args.verbose)
+
+    # Iterate max 20 times
+    for _ in range(20):
+        try:
+            final_text = generate_content(client, messages, args.verbose)
+            if final_text is not None:
+                print("Final response:")
+                print(final_text)
+                break
+        except Exception as e:
+            print(f"Error: {e}")
+    
+
 
 
 def generate_content(client, messages, verbose):
@@ -59,28 +71,62 @@ def generate_content(client, messages, verbose):
     parts_list =[]
 
     # Check if function_calls has a list
-    if not response.function_calls:
-        print("Response:")
-        print(response.text)    # No function calls = print text normally
-    else:
-        for function_call in response.function_calls:   # Print each function call
-            # print(f"Calling function: {function_call.name}({function_call.args})")
-            result = call_function(function_call, verbose)
+    # if not response.function_calls:
+    #     print("Response:")
+    #     print(response.text)    # No function calls = print text normally
+    # else:
+    #     for function_call in response.function_calls:   # Print each function call
+    #         # print(f"Calling function: {function_call.name}({function_call.args})")
+    #         result = call_function(function_call, verbose)
 
-            # Check if result has .parts[0].function_response.response within
-            if (
-                not result.parts
-                or not result.parts[0].function_response
-                or not result.parts[0].function_response.response
-            ):
-                raise RuntimeError(f"Empty function response for {function_call.name}")
-            else:
-                parts_list.append(result.parts[0])
+    #         # Check if result has .parts[0].function_response.response within
+    #         if (
+    #             not result.parts
+    #             or not result.parts[0].function_response
+    #             or not result.parts[0].function_response.response
+    #         ):
+    #             raise RuntimeError(f"Empty function response for {function_call.name}")
+    #         else:
+    #             parts_list.append(result.parts[0])
 
-            # Check if verbose is True
-            if verbose:
-                print(f"-> {result.parts[0].function_response.response}")
+    #         # Check if verbose is True
+    #         if verbose:
+    #             print(f"-> {result.parts[0].function_response.response}")
 
+    if response.candidates:
+        for candidate in response.candidates:
+            content = candidate.content
+            messages.append(content)
+
+    if not response.function_calls and response.text:
+        return response.text
+    
+    for function_call in response.function_calls:
+        result = call_function(function_call, verbose)
+        # Check if result has .parts[0].function_response.response within
+        if (
+            not result.parts
+            or not result.parts[0].function_response
+            or not result.parts[0].function_response.response
+        ):
+            raise RuntimeError(f"Empty function response for {function_call.name}")
+        else:
+            parts_list.append(result.parts[0])
+        # Check if verbose is True
+        if verbose:
+            print(f"-> {result.parts[0].function_response.response}")
+
+        # parts_list.append(result.parts[0])
+        # if verbose:
+        #     print(f"-> {result.parts[0].function_response.response}")
+    
+
+    if parts_list:
+        tool_message = types.Content(
+            role="user",
+            parts=parts_list,
+        )
+        messages.append(tool_message)
             
 
 
