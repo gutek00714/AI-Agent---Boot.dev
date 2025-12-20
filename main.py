@@ -3,7 +3,8 @@ from dotenv import load_dotenv
 from google import genai
 import argparse
 from google.genai import types
-
+from prompts import system_prompt
+from call_function import available_functions
 
 def main():
     # Load the environment variables from the .env file
@@ -28,8 +29,17 @@ def main():
     # Create a list that holds chat history
     messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
 
+    # Generate_content doesn't have access to args.user_prompt so print it here
+    if args.verbose:
+        print(f"User prompt: {args.user_prompt}\n")
+
+    generate_content(client, messages, args.verbose)
+
+
+def generate_content(client, messages, verbose):
     # Call model
-    response = client.models.generate_content(model='gemini-2.5-flash', contents=messages)
+    response = client.models.generate_content(model='gemini-2.5-flash', contents=messages, config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt))
+    # response = client.models.generate_content(model='gemini-2.5-flash', contents=messages)
     # response = client.models.generate_content(model='gemini-2.5-flash', contents="Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum.")
     if response.usage_metadata is None:
         raise RuntimeError("Failed API request")
@@ -38,13 +48,22 @@ def main():
     candidates_token_count = response.usage_metadata.candidates_token_count
     
     # Include verbose flag
-    if args.verbose is True:
-        print(f"User prompt: {args.user_prompt}")
+    if verbose is True:
+        # print(f"User prompt: {args.user_prompt}")
         print(f"Prompt tokens: {prompt_token_count}")       # Number of tokens in prompt that was sento to te model
         print(f"Response tokens: {candidates_token_count}") # Number of tokens in the model's response
-        print(response.text)
+        # print(response.text)
+    # else:
+    #     print(response.text)
+
+    # Check if function_calls has a list
+    if not response.function_calls:
+        print("Response:")
+        print(response.text)    # No function calls = print text normally
     else:
-        print(response.text)
+        for function_call in response.function_calls:   # Print each function call
+            print(f"Calling function: {function_call.name}({function_call.args})")
+
 
 
 if __name__ == "__main__":
