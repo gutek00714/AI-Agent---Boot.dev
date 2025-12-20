@@ -1,5 +1,6 @@
 import os
 import subprocess
+from google.genai import types
 
 def run_python_file(working_directory, file_path, args=None):
     try:
@@ -48,3 +49,26 @@ def run_python_file(working_directory, file_path, args=None):
     
 
 # print(run_python_file("calculator", "main.py"))
+
+
+schema_run_python_file = types.FunctionDeclaration(
+    name="run_python_file",
+    description='Run arbitrary Python code.',
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        required=['file_path'],
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="File path to a file."
+                ),
+            "args": types.Schema(
+                type=types.Type.ARRAY,
+                description="Optional list of arguments to pass to the Python script",
+                items=types.Schema(
+                    type=types.Type.STRING,
+                )
+            )
+        }
+    )
+)
